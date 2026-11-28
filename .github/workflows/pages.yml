@@ -1,0 +1,48 @@
+name: Actualizar web del escáner
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada 30 minutos (GitHub puede retrasarlo unos minutos)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install pandas numpy requests feedparser
+      - name: Calcular el escáner
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # opcional; sin clave usa el endpoint público
+        # Sin portafolio: la página de GitHub es pública.
+        run: python export_web.py --portafolio no-existe.csv
+      - name: Armar el sitio
+        run: python build_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

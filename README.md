@@ -38,6 +38,10 @@ Sin `FRED_API_KEY`, las series se descargan del endpoint público de gráficos d
 
 Tu portafolio va en `mi_portafolio.csv`, con las columnas `ticker,valor` y, de forma opcional, `sector,exposicion_internacional,larga_duracion`. Este archivo no se sube al repositorio.
 
+## Página pública en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` corre cada 30 minutos, con cada push a `main` y a mano desde la pestaña Actions. Calcula el escáner **sin portafolio**, arma `_site/` con `build_site.py` y lo publica en GitHub Pages. Para activarlo ve a Settings → Pages → Source: **GitHub Actions**. La clave de FRED es opcional: puedes guardarla como secreto `FRED_API_KEY` en Settings → Secrets → Actions.
+
 ## Estructura
 
 | Archivo | Qué hace |

@@ -85,7 +85,7 @@ footer { font-size: .8rem; color: var(--muted); max-width: 75ch }
     </div>
     <div class="chips">
       <span class="chip live" id="updated">Cargando…</span>
-      <span class="chip">Se actualiza cada 30 min</span>
+      <span class="chip">Actualización automática</span>
       <span class="chip" id="mode">FRED</span>
     </div>
   </header>
@@ -94,7 +94,7 @@ footer { font-size: .8rem; color: var(--muted); max-width: 75ch }
 
   <div id="app" hidden>
     <div class="wrap">
-      <div class="grid2">
+      <div class="grid2" id="top">
         <section class="card" aria-labelledby="h-score">
           <h2 id="h-score" class="sr">Puntaje del dólar</h2>
           <div class="hero">
@@ -283,6 +283,7 @@ footer { font-size: .8rem; color: var(--muted); max-width: 75ch }
 
     // Portafolio
     const P = D.portfolio;
+    $("top").style.gridTemplateColumns = P ? "" : "minmax(0, 1fr)";
     if (P) {
       $("portfolio").hidden = false;
       $("port-total").textContent = "$" + P.total.toLocaleString("es", { maximumFractionDigits: 0 }) + " · " + P.positions.length + " posiciones";
