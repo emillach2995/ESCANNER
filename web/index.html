@@ -1,0 +1,350 @@
+<title>Escáner del Dólar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: mesa de análisis — resumen arriba (puntaje + régimen + portafolio), detalle abajo en bandas. */
+:root {
+  --bg: #f5f7f6; --surface: #ffffff; --ink: #16201c; --muted: #5d6b65; --line: #dde4e0;
+  --accent: #1f6f5c; --bull: #257de0; --bear: #ec4647; --neutral: #8d9893; --warn-bg: #fff6e0; --warn-ink: #7a5200;
+  --soft: #edf3f0;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111614; --surface: #18201d; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3531;
+  --accent: #4fb596; --bull: #338ced; --bear: #eb6263; --neutral: #7b8782; --warn-bg: #3a2f12; --warn-ink: #f3cf7a;
+  --soft: #1f2925; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111614; --surface: #18201d; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3531;
+  --accent: #4fb596; --bull: #338ced; --bear: #eb6263; --neutral: #7b8782; --warn-bg: #3a2f12; --warn-ink: #f3cf7a;
+  --soft: #1f2925; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0 }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em }
+h2 { font-size: 1.2rem }
+.muted { color: var(--muted) }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { font-size: .78rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted) }
+.chip.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0 }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px }
+@media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr) } }
+.hero { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: center }
+@media (max-width: 520px) { .hero { grid-template-columns: minmax(0, 1fr); justify-items: center } }
+.gauge-label { text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 1.1rem; margin-top: -6px }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.kpi .k { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.kpi .v { font-family: var(--f-mono); font-size: 1.5rem; font-variant-numeric: tabular-nums }
+.cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px }
+@media (max-width: 520px) { .cats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.cat { background: var(--soft); border-radius: 8px; padding: 8px 10px }
+.cat .k { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.cat .v { font-family: var(--f-mono); font-size: 1.05rem }
+.callout { border-left: 3px solid var(--accent); background: var(--soft); padding: 10px 12px; border-radius: 6px; margin-top: 12px }
+.warn { border-left-color: var(--warn-ink); background: var(--warn-bg); color: var(--warn-ink) }
+.pill { display: inline-block; font-size: .74rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap }
+.pill.up { background: color-mix(in srgb, var(--bull) 16%, transparent); color: var(--bull) }
+.pill.down { background: color-mix(in srgb, var(--bear) 16%, transparent); color: var(--bear) }
+.pill.flat { background: color-mix(in srgb, var(--neutral) 18%, transparent); color: var(--muted) }
+.factor { display: grid; grid-template-columns: 170px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line) }
+.factor:last-child { border-bottom: 0 }
+@media (max-width: 520px) { .factor { grid-template-columns: minmax(0, 1fr) 88px } .factor .bar { grid-column: 1 / -1; grid-row: 2 } }
+.bar { position: relative; height: 14px; background: var(--soft); border-radius: 4px }
+.bar .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted) }
+.bar .fill { position: absolute; top: 2px; bottom: 2px; border-radius: 3px }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .86rem }
+th { text-align: left; font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top }
+td.n { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+.chart { position: relative; height: 260px }
+.news li { padding: 7px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px }
+.news ul { list-style: none; margin: 0; padding: 0 }
+.news a { color: var(--ink) } .news a:hover { color: var(--accent) }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+details summary { cursor: pointer; color: var(--accent); font-weight: 500; margin-top: 8px }
+.sectionhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px }
+.small { font-size: .82rem }
+footer { font-size: .8rem; color: var(--muted); max-width: 75ch }
+#loading { padding: 40px 0; text-align: center }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Escáner del Dólar</h1>
+      <div class="muted small">Sentimiento del USD con indicadores adelantados, coincidentes y rezagados, sorpresas macro y noticias</div>
+    </div>
+    <div class="chips">
+      <span class="chip live" id="updated">Cargando…</span>
+      <span class="chip">Se actualiza cada 30 min</span>
+      <span class="chip" id="mode">FRED</span>
+    </div>
+  </header>
+
+  <div id="loading" class="card muted">Cargando los datos del escáner…</div>
+
+  <div id="app" hidden>
+    <div class="wrap">
+      <div class="grid2">
+        <section class="card" aria-labelledby="h-score">
+          <h2 id="h-score" class="sr">Puntaje del dólar</h2>
+          <div class="hero">
+            <div>
+              <svg id="gauge" viewBox="0 0 220 130" width="220" height="130" role="img" aria-label="Puntaje del dólar"></svg>
+              <div class="gauge-label" id="label"></div>
+            </div>
+            <div>
+              <div class="kpis">
+                <div class="kpi"><div class="k">Macro</div><div class="v" id="k-macro"></div></div>
+                <div class="kpi"><div class="k">Noticias</div><div class="v" id="k-news"></div></div>
+                <div class="kpi"><div class="k">Tono Fed</div><div class="v" id="k-fed"></div></div>
+              </div>
+              <div class="cats" id="cats"></div>
+            </div>
+          </div>
+          <div class="callout" id="regime"></div>
+          <div id="alerts"></div>
+          <div class="small muted" id="trend" style="margin-top:10px"></div>
+        </section>
+
+        <section class="card" id="portfolio" aria-labelledby="h-port" hidden>
+          <div class="sectionhead">
+            <h2 id="h-port">Tu portafolio frente a la macro</h2>
+            <span class="muted small" id="port-total"></span>
+          </div>
+          <div class="small muted" style="margin-bottom:6px">Barra: exposición del portafolio si el factor sube. Derecha: efecto con la lectura actual del escáner.</div>
+          <div id="factors"></div>
+          <ul class="small" id="narrative" style="padding-left:18px;margin:10px 0 0"></ul>
+          <details><summary id="pos-summary">Ver las posiciones</summary>
+            <div class="tbl"><table id="positions"></table></div>
+          </details>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="card">
+          <div class="sectionhead"><h2>Índice del dólar amplio</h2><span class="muted small">Fed, proxy del DXY · 2 años</span></div>
+          <div class="chart"><canvas id="c-dollar"></canvas></div>
+        </section>
+        <section class="card">
+          <div class="sectionhead"><h2>Puntaje macro mensual</h2><span class="muted small">−100 bajista · +100 alcista USD</span></div>
+          <div class="chart"><canvas id="c-score"></canvas></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="sectionhead"><h2>Bloques del escáner</h2><span class="muted small">z-score · 10 años</span></div>
+        <div class="chart"><canvas id="c-cats"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="sectionhead"><h2>Indicadores</h2><span class="muted small">Ordenados por su contribución actual</span></div>
+        <div class="tbl"><table id="indicators"></table></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card news">
+          <div class="sectionhead"><h2>Titulares</h2><span class="muted small" id="news-count"></span></div>
+          <ul id="news"></ul>
+        </section>
+        <section class="card">
+          <div class="sectionhead"><h2>Prueba histórica</h2><span class="muted small">¿Anticipó al dólar?</span></div>
+          <div class="tbl"><table id="backtest"></table></div>
+          <p class="small muted">Acierto de dirección cuando el puntaje es ±20 o más. La vara mínima es superar el 50% y el benchmark de momentum. Los datos de FRED están revisados, por lo que el resultado es algo optimista.</p>
+        </section>
+      </div>
+
+      <footer>
+        Método: señales de 24 series de FRED normalizadas sin mirar al futuro; índice de sorpresas; pesos adaptativos según el poder
+        predictivo reciente (IC) de cada señal; noticias con léxico direccional para el USD y tono de la Fed; régimen de la "sonrisa del dólar".
+        Exposiciones del portafolio estimadas por sector. Herramienta de análisis, no es una recomendación de inversión.
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const fmt = (x, d = 0, sign = true) => (x === null || x === undefined || Number.isNaN(x)) ? "—" :
+    (sign && x > 0 ? "+" : "") + Number(x).toFixed(d).replace("-", "−");
+  const el = (tag, attrs = {}, text) => { const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; return e; };
+  const scoreClass = (v) => v >= 20 ? "up" : v <= -20 ? "down" : "flat";
+  const zClass = (v) => v > 0.5 ? "up" : v < -0.5 ? "down" : "flat";
+  let charts = [];
+  let data = null;
+
+  function gauge(score) {
+    const svg = $("gauge"); svg.replaceChildren();
+    const ns = "http://www.w3.org/2000/svg";
+    const cx = 110, cy = 112, r = 88;
+    const pt = (v) => { const a = Math.PI * (1 - (v + 100) / 200); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+    const arc = (a, b, color, w) => { const [x1, y1] = pt(a), [x2, y2] = pt(b);
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`);
+      p.setAttribute("fill", "none"); p.setAttribute("stroke", color); p.setAttribute("stroke-width", w);
+      p.setAttribute("stroke-linecap", "butt"); svg.appendChild(p); };
+    arc(-100, -20, css("--bear"), 6); arc(-20, 20, css("--neutral"), 6); arc(20, 100, css("--bull"), 6);
+    const col = score >= 20 ? css("--bull") : score <= -20 ? css("--bear") : css("--neutral");
+    arc(-100, Math.max(-99.5, Math.min(99.5, score)), col, 16);
+    const t = document.createElementNS(ns, "text");
+    t.setAttribute("x", cx); t.setAttribute("y", cy - 14); t.setAttribute("text-anchor", "middle");
+    t.setAttribute("font-family", css("--f-mono")); t.setAttribute("font-size", "34"); t.setAttribute("fill", css("--ink"));
+    t.textContent = fmt(score); svg.appendChild(t);
+    for (const [v, s] of [[-100, "−100"], [100, "+100"]]) {
+      const [x, y] = pt(v); const l = document.createElementNS(ns, "text");
+      l.setAttribute("x", x + (v < 0 ? 4 : -4)); l.setAttribute("y", y + 14); l.setAttribute("text-anchor", v < 0 ? "start" : "end");
+      l.setAttribute("font-size", "10"); l.setAttribute("fill", css("--muted")); l.textContent = s; svg.appendChild(l);
+    }
+  }
+
+  function table(id, cols, rows) {
+    const t = $(id); t.replaceChildren();
+    const thead = el("thead"), tr = el("tr");
+    cols.forEach(c => tr.appendChild(el("th", c.num ? { style: "text-align:right" } : {}, c.label)));
+    thead.appendChild(tr); t.appendChild(thead);
+    const tb = el("tbody");
+    rows.forEach(r => { const row = el("tr"); cols.forEach(c => {
+      const td = el("td", c.num ? { class: "n" } : {});
+      const v = c.render ? c.render(r) : r[c.key];
+      if (v instanceof Node) td.appendChild(v); else td.textContent = v ?? "—";
+      row.appendChild(td); }); tb.appendChild(row); });
+    t.appendChild(tb);
+  }
+
+  function pill(text, cls) { return el("span", { class: "pill " + cls }, text); }
+
+  function renderCharts() {
+    charts.forEach(c => c.destroy()); charts = [];
+    if (!window.Chart) return;
+    const ink = css("--muted"), grid = css("--line");
+    Chart.defaults.font.family = css("--f-body"); Chart.defaults.color = ink;
+    const base = { responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { displayColors: false } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 6, autoSkip: true } },
+                y: { grid: { color: grid }, border: { display: false } } } };
+    const H = data.history;
+    const d = H.dollar_daily;
+    charts.push(new Chart($("c-dollar"), { type: "line",
+      data: { labels: d.map(p => p[0]), datasets: [{ data: d.map(p => p[1]), borderColor: css("--accent"), borderWidth: 2,
+        pointRadius: 0, pointHoverRadius: 4, fill: { target: "origin", above: "transparent" }, tension: 0 }] },
+      options: { ...base, plugins: { ...base.plugins, tooltip: { displayColors: false, callbacks: { label: c => "Índice " + c.parsed.y.toFixed(2) } } } } }));
+    const s = H.score.slice(-120);
+    charts.push(new Chart($("c-score"), { type: "bar",
+      data: { labels: s.map(p => p[0].slice(0, 7)), datasets: [{ data: s.map(p => p[1]), borderRadius: 2,
+        backgroundColor: s.map(p => p[1] >= 20 ? css("--bull") : p[1] <= -20 ? css("--bear") : css("--neutral")) }] },
+      options: { ...base, scales: { ...base.scales, y: { ...base.scales.y, min: -100, max: 100 } },
+        plugins: { ...base.plugins, tooltip: { displayColors: false, callbacks: { label: c => "Puntaje " + fmt(c.parsed.y) } } } } }));
+    const names = { adelantado: "Adelantados", sorpresas: "Sorpresas", coincidente: "Coincidentes", rezagado: "Rezagados" };
+    const colors = { adelantado: "#257de0", sorpresas: "#f47230", coincidente: "#00b894", rezagado: "#d28e05" };
+    const cats = H.categories; const keys = Object.keys(cats);
+    const labels = (cats.adelantado || cats[keys[0]]).map(p => p[0].slice(0, 7));
+    charts.push(new Chart($("c-cats"), { type: "line",
+      data: { labels, datasets: keys.map(k => { const m = new Map(cats[k].map(p => [p[0].slice(0, 7), p[1]]));
+        return { label: names[k] || k, data: labels.map(l => m.get(l) ?? null), borderColor: colors[k], borderWidth: 2,
+          pointRadius: 0, pointHoverRadius: 4, spanGaps: true }; }) },
+      options: { ...base, plugins: { legend: { display: true, position: "top", align: "start",
+        labels: { boxWidth: 12, boxHeight: 2, color: css("--ink") } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 2)}` } } } } }));
+  }
+
+  function render() {
+    const D = data, F = D.final;
+    $("loading").hidden = true; $("app").hidden = false;
+    const up = new Date(D.updated_at);
+    $("updated").textContent = "Actualizado " + up.toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+    $("mode").textContent = D.mode === "demo" ? "Datos simulados" : "Datos reales · FRED";
+    gauge(F.score);
+    $("label").textContent = F.label;
+    $("k-macro").textContent = fmt(F.macro); $("k-news").textContent = fmt(F.news); $("k-fed").textContent = fmt(F.fed_tone);
+    const catNames = { adelantado: "Adelantados", sorpresas: "Sorpresas", coincidente: "Coincidentes", rezagado: "Rezagados" };
+    $("cats").replaceChildren(...Object.entries(D.categories).map(([k, v]) => { const c = el("div", { class: "cat" });
+      c.append(el("div", { class: "k" }, catNames[k] || k), el("div", { class: "v" }, fmt(v, 2))); return c; }));
+    const R = D.regime || {};
+    $("regime").replaceChildren(el("strong", {}, "Régimen: "), document.createTextNode(`${R.name || "—"} → ${R.bias || ""} `),
+      el("span", { class: "muted small mono" }, `(riesgo ${fmt(R.risk, 2)}, crecimiento ${fmt(R.growth, 2)})`));
+    const alerts = [R.warning, D.turning].filter(Boolean);
+    $("alerts").replaceChildren(...alerts.map(a => el("div", { class: "callout warn" }, "⚠ " + a)));
+    const T = D.trend || {};
+    $("trend").textContent = T.trend ? `Tendencia técnica: ${T.trend} · 1m ${fmt(T.ret_1m, 1)}% · 3m ${fmt(T.ret_3m, 1)}% · 12m ${fmt(T.ret_12m, 1)}% · último dato ${T.date}` : "";
+
+    // Portafolio
+    const P = D.portfolio;
+    if (P) {
+      $("portfolio").hidden = false;
+      $("port-total").textContent = "$" + P.total.toLocaleString("es", { maximumFractionDigits: 0 }) + " · " + P.positions.length + " posiciones";
+      $("factors").replaceChildren(...P.factors.map(f => {
+        const e = f["Exposición del portafolio"], eff = f["Efecto estimado"], z = f["Lectura del escáner (z)"];
+        const row = el("div", { class: "factor" });
+        const name = el("div"); name.append(el("div", {}, f.Factor), el("div", { class: "small muted" }, "Más expuestas: " + f["Más expuestas"]));
+        const bar = el("div", { class: "bar", title: "Exposición " + fmt(e, 2) });
+        const w = Math.min(Math.abs(e) / 1.5, 1) * 50;
+        bar.append(el("div", { class: "mid" }), el("div", { class: "fill", style: `left:${e < 0 ? 50 - w : 50}%;width:${w}%;background:${e < 0 ? "var(--bear)" : "var(--bull)"}` }));
+        const right = el("div", { style: "text-align:right" });
+        right.append(pill(eff > 0.1 ? "a favor" : eff < -0.1 ? "en contra" : "neutral", eff > 0.1 ? "up" : eff < -0.1 ? "down" : "flat"),
+          el("div", { class: "small muted mono" }, "escáner " + fmt(z, 2)));
+        row.append(name, bar, right); return row; }));
+      $("pos-summary").textContent = "Ver las " + P.positions.length + " posiciones";
+      $("narrative").replaceChildren(...P.narrative.map(t => el("li", {}, t)));
+      table("positions", [
+        { label: "Ticker", key: "ticker" }, { label: "Peso", num: 1, render: r => (r.peso * 100).toFixed(1) + "%" },
+        { label: "Sector", key: "sector" },
+        ...["dolar", "tasas", "consumo_eeuu", "riesgo"].map((k, i) => ({ label: ["Dólar", "Tasas", "Consumo", "Riesgo"][i], num: 1, render: r => fmt(r[k], 2) }))
+      ], P.positions);
+    }
+
+    const ind = [...D.indicators].sort((a, b) => Math.abs(b["Contribución"] ?? 0) - Math.abs(a["Contribución"] ?? 0));
+    table("indicators", [
+      { label: "Indicador", render: r => { const d = el("div"); d.append(el("div", {}, r.Indicador), el("div", { class: "small muted" }, r.why || "")); return d; } },
+      { label: "Bloque", key: "Categoría" }, { label: "Dato de", key: "Dato de" },
+      { label: "Valor", num: 1, render: r => r["Último valor"] == null ? "—" : Number(r["Último valor"]).toLocaleString("es", { maximumFractionDigits: 2 }) },
+      { label: "Señal z", num: 1, render: r => fmt(r["Señal (z)"], 2) },
+      { label: "IC", num: 1, render: r => fmt(r["IC reciente"], 2) },
+      { label: "Lectura", render: r => pill(r.Lectura, zClass(r["Señal (z)"])) },
+    ], ind);
+
+    $("news-count").textContent = D.news.length + " titulares recientes";
+    $("news").replaceChildren(...D.news.slice(0, 25).map(n => { const li = el("li");
+      const s = el("div", { class: "mono small" }); s.append(pill(fmt(n.score, 2), n.score > 0.05 ? "up" : n.score < -0.05 ? "down" : "flat"));
+      const body = el("div");
+      const title = (n.link && /^https:\/\//.test(n.link)) ? el("a", { href: n.link, target: "_blank", rel: "noopener" }, n.title) : el("span", {}, n.title);
+      body.append(title, el("div", { class: "small muted" }, [n.source, n.date, n.terms].filter(Boolean).join(" · ")));
+      li.append(s, body); return li; }));
+
+    table("backtest", [
+      { label: "Modelo", key: "Modelo" }, { label: "Horizonte", key: "Horizonte" },
+      { label: "Correl.", num: 1, render: r => fmt(r["Correlación (rangos)"], 2) },
+      { label: "Acierto", num: 1, render: r => r["Acierto de dirección"] == null ? "—" : (r["Acierto de dirección"] * 100).toFixed(0) + "%" },
+    ], D.backtest);
+    renderCharts();
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json(); render();
+    } catch (e) {
+      $("loading").textContent = "No se pudieron cargar los datos del escáner. Vuelve a abrir la página en unos minutos.";
+    }
+  }
+  load();
+  setInterval(load, 5 * 60 * 1000);
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener?.("change", () => data && render());
+  new MutationObserver(() => data && render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>

@@ -1,0 +1,10 @@
+.env
+cache/
+__pycache__/
+*.pyc
+mi_portafolio.csv
+# Datos personales: no se suben al repositorio público
+mi_portafolio.csv
+web/data.json
+docs/Informe_portafolio.pdf
+docs/generar_informe_portafolio.py
